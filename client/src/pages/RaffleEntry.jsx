@@ -51,6 +51,14 @@ const RaffleEntry = () => {
     return () => { mounted = false }
   }, [endpoint])
 
+  useEffect(() => {
+    if (!isRosterOpen) return undefined
+    const interval = setInterval(() => {
+      refresh().catch((requestError) => setError(requestError.message))
+    }, 20000)
+    return () => clearInterval(interval)
+  }, [isRosterOpen, refresh])
+
   const visibleParticipants = participants.filter((participant) =>
     `${participant.firstName} ${participant.lastName}`.toLowerCase().includes(search.trim().toLowerCase()),
   )

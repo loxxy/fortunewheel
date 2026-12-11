@@ -397,11 +397,12 @@ const GameView = () => {
 
   useEffect(() => {
     const interval = setInterval(() => {
+      fetchEmployees()
       fetchWinners()
       fetchConfig()
     }, 20000)
     return () => clearInterval(interval)
-  }, [fetchWinners, fetchConfig])
+  }, [fetchEmployees, fetchWinners, fetchConfig])
 
   useEffect(() => {
     if (!config?.nextDrawAt) return undefined
@@ -478,6 +479,25 @@ const GameView = () => {
   useEffect(() => {
     employeesCountRef.current = wheelData.length
   }, [wheelData.length])
+
+  useEffect(() => {
+    if (isSpinning || isCelebrating || isPreReveal) return
+    setWheelEmployees((current) => {
+      if (!current.length) return current
+      const currentById = new Map(current.map((employee) => [employee.id, employee]))
+      const unchanged =
+        current.length === employees.length &&
+        employees.every((employee) => {
+          const previous = currentById.get(employee.id)
+          return (
+            previous &&
+            previous.firstName === employee.firstName &&
+            previous.lastName === employee.lastName
+          )
+        })
+      return unchanged ? current : shuffleEmployees(employees)
+    })
+  }, [employees, isSpinning, isCelebrating, isPreReveal])
 
   useEffect(() => {
     rotationRef.current = rotation
