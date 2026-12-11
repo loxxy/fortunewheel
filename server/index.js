@@ -97,9 +97,12 @@ function getRunOnceDate(game) {
 function getUpcomingDraw(game) {
   if (!game) return null
   if ((game.scheduleType || 'repeat') === 'once') {
-    const runDate = getRunOnceDate(game)
+    const payload = parseSchedulePayload(game.schedulePayload)
+    if (payload?.completedAt) return null
+    const runDate = payload?.nextRunAt ? new Date(payload.nextRunAt) : getRunOnceDate(game)
     if (!runDate) return null
-    if (runDate.getTime() <= Date.now()) return null
+    if (Number.isNaN(runDate.getTime())) return null
+    if (runDate.getTime() <= Date.now() && !Number(payload?.drawsCompleted)) return null
     return runDate
   }
   const timezone = game.timezone || DEFAULT_TZ
@@ -133,23 +136,62 @@ function scheduleGame(game) {
   scheduledJobs.delete(game.slug)
   const scheduleType = game.scheduleType || 'repeat'
   if (scheduleType === 'once') {
+    const payload = parseSchedulePayload(game.schedulePayload) || {}
     const runDate = getRunOnceDate(game)
-    if (!runDate) {
+    const drawCount = Number.isInteger(Number(payload.drawCount))
+      ? Math.max(1, Math.min(100, Number(payload.drawCount)))
+      : 1
+    const intervalSeconds = Number.isInteger(Number(payload.intervalSeconds))
+      ? Math.max(1, Math.min(3600, Number(payload.intervalSeconds)))
+      : 30
+    const drawsCompleted = Math.max(0, Number.parseInt(payload.drawsCompleted, 10) || 0)
+    if (!runDate || payload.completedAt || drawsCompleted >= drawCount) {
+      if (!runDate) console.warn(`Cannot schedule one-time draw for ${game.slug}: invalid date`)
+      return
+    }
+    const nextRunDate = payload.nextRunAt ? new Date(payload.nextRunAt) : runDate
+    if (Number.isNaN(nextRunDate.getTime())) {
       console.warn(`Cannot schedule one-time draw for ${game.slug}: invalid date`)
       return
     }
-    const delay = runDate.getTime() - Date.now()
-    if (delay <= 0) {
+    const delay = Math.max(0, nextRunDate.getTime() - Date.now())
+    if (drawsCompleted === 0 && delay <= 0) {
       console.warn(`One-time draw for ${game.slug} is in the past; skipping auto schedule`)
       return
     }
     const timeoutId = setTimeout(() => {
-      runScheduledDraw(game.slug)
-      const payload = parseSchedulePayload(game.schedulePayload) || {}
-      updateGame(game.slug, {
-        schedulePayload: { ...payload, completedAt: new Date().toISOString() },
-      })
-      scheduledJobs.delete(game.slug)
+      const latestGame = getGame(game.slug)
+      if (!latestGame) return
+      const latestPayload = parseSchedulePayload(latestGame.schedulePayload) || {}
+      try {
+        drawWinner(game.slug, 'scheduled')
+      } catch (error) {
+        logScheduledFailure(game.slug, error)
+        updateGame(game.slug, {
+          schedulePayload: {
+            ...latestPayload,
+            drawsCompleted,
+            completedAt: new Date().toISOString(),
+            failure: error.message || 'Scheduled draw failed',
+          },
+        })
+        scheduledJobs.delete(game.slug)
+        return
+      }
+
+      const completed = drawsCompleted + 1
+      const nextPayload = { ...latestPayload, drawsCompleted: completed }
+      if (completed >= drawCount) {
+        nextPayload.completedAt = new Date().toISOString()
+      } else {
+        nextPayload.nextRunAt = new Date(Date.now() + intervalSeconds * 1000).toISOString()
+      }
+      const updated = updateGame(game.slug, { schedulePayload: nextPayload })
+      if (completed >= drawCount) {
+        scheduledJobs.delete(game.slug)
+      } else {
+        scheduleGame(updated)
+      }
     }, delay)
     scheduledJobs.set(game.slug, { stop: () => clearTimeout(timeoutId) })
     return

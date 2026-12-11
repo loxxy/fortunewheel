@@ -25,6 +25,8 @@ const defaultScheduleState = () => ({
   dayOfWeek: 'FRI',
   onceDate: '',
   onceTime: '13:00',
+  drawCount: '1',
+  intervalSeconds: '30',
 })
 
 const sanitizeBulkInput = (value) => (value || '').replace(/\r\n/g, '\n')
@@ -125,10 +127,24 @@ const buildScheduleRequest = (schedule) => {
     if (Number.isNaN(runAt.getTime())) {
       throw new Error('Invalid date or time for the one-time draw.')
     }
+    const drawCount = Number.parseInt(schedule.drawCount, 10)
+    const intervalSeconds = Number.parseInt(schedule.intervalSeconds, 10)
+    if (!Number.isInteger(drawCount) || drawCount < 1 || drawCount > 100) {
+      throw new Error('Choose between 1 and 100 draws.')
+    }
+    if (!Number.isInteger(intervalSeconds) || intervalSeconds < 1 || intervalSeconds > 3600) {
+      throw new Error('Choose an interval between 1 and 3600 seconds.')
+    }
     return {
       scheduleType: 'once',
       cron: RUN_ONCE_PLACEHOLDER_CRON,
-      schedulePayload: { mode: 'once', runAt: runAt.toISOString() },
+      schedulePayload: {
+        mode: 'once',
+        runAt: runAt.toISOString(),
+        drawCount,
+        intervalSeconds,
+        drawsCompleted: 0,
+      },
     }
   }
   return {
@@ -159,6 +175,8 @@ const deriveScheduleState = (game) => {
         base.onceTime = formatTimeFromDate(date)
       }
     }
+    base.drawCount = String(payload?.drawCount || 1)
+    base.intervalSeconds = String(payload?.intervalSeconds || 30)
     return base
   }
   base.mode = 'repeat'
@@ -288,8 +306,32 @@ const ScheduleControls = ({ schedule, onChange, name = 'schedule-mode' }) => {
               onChange={(event) => update({ onceTime: event.target.value })}
             />
           </label>
+          <label>
+            Number of draws
+            <input
+              type="number"
+              min="1"
+              max="100"
+              step="1"
+              value={schedule.drawCount}
+              onChange={(event) => update({ drawCount: event.target.value })}
+            />
+          </label>
+          {Number(schedule.drawCount) > 1 && (
+            <label>
+              Seconds between draws
+              <input
+                type="number"
+                min="1"
+                max="3600"
+                step="1"
+                value={schedule.intervalSeconds}
+                onChange={(event) => update({ intervalSeconds: event.target.value })}
+              />
+            </label>
+          )}
           <p className="schedule-builder__hint">
-            The wheel will automatically spin once at the selected moment.
+            The first draw starts at the selected time. Additional draws run at the chosen interval, with gifts following the configured rotation.
           </p>
         </div>
       )}
