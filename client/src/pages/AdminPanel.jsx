@@ -309,6 +309,7 @@ const AdminPanel = () => {
   const [formSlug, setFormSlug] = useState('')
   const [editingSchedule, setEditingSchedule] = useState(() => defaultScheduleState())
   const [allowRepeats, setAllowRepeats] = useState(true)
+  const [entryEnabled, setEntryEnabled] = useState(false)
   const [gifts, setGifts] = useState('')
   const [adminPassword, setAdminPassword] = useState('')
   const [roster, setRoster] = useState([])
@@ -585,6 +586,7 @@ const AdminPanel = () => {
     setDetailStatus('Loading game details…')
     setIsLoadingDetails(true)
     setAllowRepeats(true)
+    setEntryEnabled(false)
     setGifts('')
     setAdminPassword('')
     setRoster([])
@@ -602,6 +604,7 @@ const AdminPanel = () => {
     if (currentGame) {
       setEditingSchedule(deriveScheduleState(currentGame))
       setAllowRepeats(currentGame.allowRepeatWinners ?? true)
+      setEntryEnabled(currentGame.entryEnabled ?? false)
       setGifts(currentGame.gifts || '')
       setAdminPassword(currentGame.adminPassword || '')
       setFormSlug(currentGame.slug)
@@ -609,6 +612,7 @@ const AdminPanel = () => {
     } else if (isCreating) {
       setEditingSchedule(defaultScheduleState())
       setAllowRepeats(true)
+      setEntryEnabled(false)
       setGifts('')
       setAdminPassword('')
       setFormSlug('')
@@ -664,6 +668,7 @@ const AdminPanel = () => {
             setFormSlug('')
             setEditingSchedule(defaultScheduleState())
             setAllowRepeats(true)
+            setEntryEnabled(false)
             setGifts('')
             setIsCreating(false)
             setDetailStatus('')
@@ -691,6 +696,7 @@ const AdminPanel = () => {
                   setRoster([])
                   setEditingSchedule(defaultScheduleState())
                   setAllowRepeats(true)
+                  setEntryEnabled(false)
                   setGifts('')
                   setAdminPassword('')
                   setDetailStatus('Ready to create a new game.')
@@ -780,6 +786,7 @@ const AdminPanel = () => {
                           body: JSON.stringify({
                             slug: targetSlug,
                             allowRepeatWinners: allowRepeats,
+                            entryEnabled,
                             gifts,
                             adminPassword,
                             ...scheduleRequest,
@@ -791,6 +798,7 @@ const AdminPanel = () => {
                           body: JSON.stringify({
                             ...scheduleRequest,
                             allowRepeatWinners: allowRepeats,
+                            entryEnabled,
                             gifts,
                             adminPassword,
                           }),
@@ -864,6 +872,23 @@ const AdminPanel = () => {
                     />
                     <span>Allow repeat winners</span>
                   </label>
+                  <label className="checkbox-inline">
+                    <input
+                      type="checkbox"
+                      checked={entryEnabled}
+                      onChange={(event) => setEntryEnabled(event.target.checked)}
+                    />
+                    <span>Enable public raffle entry page</span>
+                  </label>
+                  {!isCreating && currentGame && (
+                    <p className="entry-page-hint">
+                      {entryEnabled ? (
+                        <>Entry page: <a href={`/${currentGame.slug}/entry`} target="_blank" rel="noreferrer">/{currentGame.slug}/entry</a></>
+                      ) : (
+                        'Save with this option enabled to open the public entry page.'
+                      )}
+                    </p>
+                  )}
                   {detailStatus && <p className="status-text">{detailStatus}</p>}
                   {savingStatus && <p className="status-text">{savingStatus}</p>}
                   <button type="submit" disabled={Boolean(savingStatus)}>

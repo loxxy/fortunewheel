@@ -273,6 +273,56 @@ app.get('/api/:slug/employees', (req, res) => {
   res.json({ employees: list })
 })
 
+app.get('/api/:slug/entry', (req, res) => {
+  const game = respondGame(req.params.slug, res)
+  if (!game) return
+  if (!game.entryEnabled) {
+    return res.json({ enabled: false, participants: [] })
+  }
+  const participants = getEmployees(game.slug).map(({ firstName, lastName }) => ({
+    firstName,
+    lastName,
+  }))
+  return res.json({ enabled: true, participants })
+})
+
+app.post('/api/:slug/entry', (req, res) => {
+  const game = getGame(req.params.slug)
+  if (!game) return res.status(404).json({ message: 'Game not found' })
+  if (!game.entryEnabled) {
+    return res.status(403).json({ message: 'Registration is closed.' })
+  }
+
+  const firstName = typeof req.body?.firstName === 'string' ? req.body.firstName.trim() : ''
+  const lastName = typeof req.body?.lastName === 'string' ? req.body.lastName.trim() : ''
+  if (!firstName || !lastName) {
+    return res.status(400).json({ message: 'Enter both your first and last name.' })
+  }
+  if (firstName.length > 80 || lastName.length > 80) {
+    return res.status(400).json({ message: 'Names must be 80 characters or fewer.' })
+  }
+
+  const normalizeName = (value) => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase()
+  const firstNameKey = normalizeName(firstName)
+  const lastNameKey = normalizeName(lastName)
+  const duplicate = getEmployees(game.slug).some(
+    (employee) =>
+      normalizeName(employee.firstName) === firstNameKey &&
+      normalizeName(employee.lastName) === lastNameKey,
+  )
+  if (duplicate) {
+    return res.status(409).json({ message: 'This name is already registered.' })
+  }
+
+  const participant = createEmployee(game.slug, {
+    firstName: firstName.replace(/\s+/g, ' '),
+    lastName: lastName.replace(/\s+/g, ' '),
+  })
+  return res.status(201).json({
+    participant: { firstName: participant.firstName, lastName: participant.lastName },
+  })
+})
+
 app.get('/api/:slug/winners', (req, res) => {
   const game = respondGame(req.params.slug, res)
   if (!game) return
@@ -301,6 +351,7 @@ app.get('/api/:slug/config', (req, res) => {
     gifts,
     nextGift,
     allowRepeatWinners: game.allowRepeatWinners === false ? false : Boolean(game.allowRepeatWinners),
+    entryEnabled: Boolean(game.entryEnabled),
     scheduleType: game.scheduleType || 'repeat',
     schedulePayload: parseSchedulePayload(game.schedulePayload),
   })
@@ -336,7 +387,7 @@ app.get('/api/admin/games', requireSuperAdmin, (_req, res) => {
 })
 
 app.post('/api/admin/games', requireSuperAdmin, (req, res) => {
-  const { slug, cron, scheduleType, schedulePayload, allowRepeatWinners, gifts, adminPassword } = req.body || {}
+  const { slug, cron, scheduleType, schedulePayload, allowRepeatWinners, gifts, adminPassword, entryEnabled } = req.body || {}
   if (!slug) {
     return res.status(400).json({ message: 'slug is required' })
   }
@@ -353,6 +404,7 @@ app.post('/api/admin/games', requireSuperAdmin, (req, res) => {
       schedulePayload: payload,
       gifts: gifts || '',
       adminPassword: adminPassword || '',
+      entryEnabled: Boolean(entryEnabled),
       allowRepeatWinners: allowRepeatWinners ? 1 : 0,
     })
     scheduleGame(game)
@@ -381,6 +433,7 @@ app.patch('/api/admin/:slug/config', requireGameAdmin, (req, res) => {
     cron: cronValue,
     timezone: DEFAULT_TZ,
     allowRepeatWinners: typeof req.body?.allowRepeatWinners === 'boolean' ? req.body.allowRepeatWinners : game.allowRepeatWinners,
+    entryEnabled: typeof req.body?.entryEnabled === 'boolean' ? req.body.entryEnabled : game.entryEnabled,
     gifts: typeof req.body?.gifts === 'string' ? req.body.gifts : game.gifts,
     adminPassword: typeof req.body?.adminPassword === 'string' ? req.body.adminPassword : game.adminPassword,
     scheduleType: type,

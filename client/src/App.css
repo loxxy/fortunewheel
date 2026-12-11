@@ -85,6 +85,195 @@
   display: none;
 }
 
+.raffle-entry {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  color: #f9e5b5;
+  background: radial-gradient(ellipse at top, #245c49, #092b23 75%);
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+.raffle-entry__content {
+  width: min(100%, 540px);
+  text-align: center;
+}
+
+.raffle-entry__header {
+  margin-bottom: 28px;
+}
+
+.raffle-entry__brand {
+  letter-spacing: 0.45em;
+  font: 700 1rem system-ui, sans-serif;
+}
+
+.raffle-entry__ornament {
+  margin-top: 10px;
+  font-size: 36px;
+}
+
+.raffle-entry__header h1 {
+  margin: 18px 0 10px;
+  font-size: clamp(32px, 6vw, 54px);
+}
+
+.raffle-entry__header p,
+.raffle-entry__card p {
+  line-height: 1.5;
+}
+
+.raffle-entry__card,
+.raffle-entry__roster {
+  padding: 30px;
+  color: #17392e;
+  background: #fffaf0;
+  border: 1px solid #d8bc80;
+  border-radius: 24px;
+  box-shadow: 0 20px 60px #0004;
+}
+
+.raffle-entry__card h2,
+.raffle-entry__roster h2 {
+  margin: 0 0 12px;
+}
+
+.raffle-entry__card form {
+  text-align: left;
+}
+
+.raffle-entry__card label,
+.raffle-entry__search-label {
+  display: block;
+  margin: 20px 0 8px;
+  font: 650 1rem system-ui, sans-serif;
+  text-align: left;
+}
+
+.raffle-entry__card input,
+.raffle-entry__roster input {
+  width: 100%;
+  min-height: 58px;
+  padding: 14px;
+  color: #17392e;
+  background: #fff;
+  border: 1px solid #b7c4b9;
+  border-radius: 12px;
+  font: 1rem system-ui, sans-serif;
+}
+
+.raffle-entry__card button,
+.raffle-entry__roster-button {
+  width: 100%;
+  min-height: 58px;
+  padding: 14px;
+  color: white;
+  background: #a32e37;
+  border: 0;
+  border-radius: 12px;
+  font: 700 1rem system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.raffle-entry__card form button {
+  margin-top: 24px;
+}
+
+.raffle-entry__card button:disabled,
+.raffle-entry__roster-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.raffle-entry__message {
+  min-height: 28px;
+  margin-bottom: 0;
+  font: 0.95rem system-ui, sans-serif;
+}
+
+.raffle-entry__roster-button {
+  margin-top: 18px;
+  color: #f9e5b5;
+  background: transparent;
+  border: 1px solid #d8bc80;
+}
+
+.raffle-entry footer {
+  margin-top: 26px;
+  font: 0.95rem system-ui, sans-serif;
+}
+
+.raffle-entry__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: #0009;
+}
+
+.raffle-entry__roster {
+  display: flex;
+  flex-direction: column;
+  width: min(540px, 92vw);
+  max-height: 80vh;
+  gap: 0.8rem;
+}
+
+.raffle-entry__roster-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.raffle-entry__roster-header p {
+  margin: 0;
+  color: #52645a;
+  font: 0.9rem system-ui, sans-serif;
+}
+
+.raffle-entry__close {
+  width: 40px;
+  height: 40px;
+  color: #17392e;
+  background: transparent;
+  border: 1px solid #b7c4b9;
+  border-radius: 10px;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.raffle-entry__roster ul {
+  max-height: 40vh;
+  margin: 0;
+  padding-left: 28px;
+  overflow-y: auto;
+  text-align: left;
+}
+
+.raffle-entry__roster li {
+  padding: 10px;
+  border-bottom: 1px solid #ddd;
+  font: 1rem system-ui, sans-serif;
+}
+
+.raffle-entry__roster .raffle-entry__empty {
+  color: #52645a;
+  list-style: none;
+}
+
+.entry-page-hint {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.9rem;
+}
+
+.entry-page-hint a {
+  color: #ffdd80;
+}
+
 .roster-card__header {
   display: flex;
   justify-content: space-between;

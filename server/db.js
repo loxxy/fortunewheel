@@ -13,6 +13,7 @@ function ensureGameScheduleColumns() {
   const hasAllowRepeat = columns.some((column) => column.name === 'allow_repeat_winners')
   const hasGifts = columns.some((column) => column.name === 'gifts')
   const hasAdminPassword = columns.some((column) => column.name === 'admin_password')
+  const hasEntryEnabled = columns.some((column) => column.name === 'entry_enabled')
   if (!hasScheduleType) {
     db.prepare("ALTER TABLE games ADD COLUMN schedule_type TEXT DEFAULT 'repeat'").run()
   }
@@ -27,6 +28,9 @@ function ensureGameScheduleColumns() {
   }
   if (!hasAdminPassword) {
     db.prepare('ALTER TABLE games ADD COLUMN admin_password TEXT DEFAULT ""').run()
+  }
+  if (!hasEntryEnabled) {
+    db.prepare('ALTER TABLE games ADD COLUMN entry_enabled INTEGER DEFAULT 0').run()
   }
   db.prepare("UPDATE games SET schedule_type = COALESCE(schedule_type, 'repeat')").run()
 }
@@ -111,6 +115,7 @@ db.prepare(`
     allow_repeat_winners INTEGER DEFAULT 0,
     gifts TEXT DEFAULT '',
     admin_password TEXT DEFAULT '',
+    entry_enabled INTEGER DEFAULT 0,
     schedule_type TEXT DEFAULT 'repeat',
     schedule_payload TEXT,
     created_at TEXT NOT NULL
@@ -130,6 +135,7 @@ const shapeGame = (row) =>
         allowRepeatWinners: row.allowRepeatWinners === 1,
         gifts: row.gifts || '',
         adminPassword: row.adminPassword || '',
+        entryEnabled: row.entryEnabled === 1,
         scheduleType: row.scheduleType,
         schedulePayload: row.schedulePayload,
         createdAt: row.createdAt,
@@ -202,7 +208,8 @@ function getGames() {
     .prepare(
       `SELECT slug, name, cron, timezone, schedule_type AS scheduleType,
               schedule_payload AS schedulePayload, allow_repeat_winners AS allowRepeatWinners,
-              gifts, admin_password AS adminPassword, created_at AS createdAt
+              gifts, admin_password AS adminPassword, entry_enabled AS entryEnabled,
+              created_at AS createdAt
        FROM games
        ORDER BY created_at`,
     )
@@ -215,7 +222,8 @@ function getGame(slug) {
     .prepare(
       `SELECT slug, name, cron, timezone, schedule_type AS scheduleType,
               schedule_payload AS schedulePayload, allow_repeat_winners AS allowRepeatWinners,
-              gifts, admin_password AS adminPassword, created_at AS createdAt
+              gifts, admin_password AS adminPassword, entry_enabled AS entryEnabled,
+              created_at AS createdAt
        FROM games
        WHERE slug = ?`,
     )
@@ -241,12 +249,13 @@ function createGame({
   allowRepeatWinners = false,
   gifts = '',
   adminPassword = '',
+  entryEnabled = false,
   scheduleType = 'repeat',
   schedulePayload = null,
 }) {
   const payload = serializeSchedulePayload(schedulePayload)
   db.prepare(
-    'INSERT INTO games (slug, name, cron, timezone, allow_repeat_winners, gifts, admin_password, schedule_type, schedule_payload, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO games (slug, name, cron, timezone, allow_repeat_winners, gifts, admin_password, entry_enabled, schedule_type, schedule_payload, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   ).run(
     slug,
     name,
@@ -255,6 +264,7 @@ function createGame({
     allowRepeatWinners ? 1 : 0,
     gifts || '',
     adminPassword || '',
+    entryEnabled ? 1 : 0,
     scheduleType,
     payload,
     new Date().toISOString(),
@@ -280,6 +290,10 @@ function updateGame(slug, data) {
   if (typeof data.allowRepeatWinners === 'boolean') {
     fields.push('allow_repeat_winners = ?')
     values.push(data.allowRepeatWinners ? 1 : 0)
+  }
+  if (typeof data.entryEnabled === 'boolean') {
+    fields.push('entry_enabled = ?')
+    values.push(data.entryEnabled ? 1 : 0)
   }
   if (typeof data.gifts === 'string') {
     fields.push('gifts = ?')
